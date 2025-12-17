@@ -1,50 +1,57 @@
 import { useState } from "react";
-import reactLogo from "./assets/react.svg";
 import { invoke } from "@tauri-apps/api/core";
-import "./App.css";
+import { Header } from "./components/Header";
+import { SessionsList } from "./components/SessionsList";
+import { DailySummary } from "./components/DailySummary";
+import { ProjectsCustomers } from "./components/ProjectsCustomers";
 
 function App() {
-  const [greetMsg, setGreetMsg] = useState("");
-  const [name, setName] = useState("");
+  const [refreshTrigger, setRefreshTrigger] = useState(0);
+  const today = new Date().toISOString().split('T')[0];
 
-  async function greet() {
-    // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
-    setGreetMsg(await invoke("greet", { name }));
-  }
+  const handleRefresh = () => {
+    setRefreshTrigger(prev => prev + 1);
+  };
+
+  const handleExcludeApp = async (appName: string) => {
+    try {
+      await invoke('add_excluded_app', { appName });
+      alert(`App "${appName}" has been excluded from tracking`);
+      handleRefresh();
+    } catch (error) {
+      console.error('Failed to exclude app:', error);
+      alert(`Failed to exclude app: ${error}`);
+    }
+  };
 
   return (
-    <main className="container">
-      <h1>Welcome to Tauri + React</h1>
+    <div className="min-h-screen bg-gray-50">
+      <Header onRefresh={handleRefresh} />
+      
+      <main className="max-w-7xl mx-auto px-4 py-6 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+          <div className="lg:col-span-2">
+            <div className="bg-white rounded-lg shadow p-6">
+              <h2 className="text-xl font-bold mb-4">Today's Sessions</h2>
+              <SessionsList
+                date={today}
+                refreshTrigger={refreshTrigger}
+                onExcludeApp={handleExcludeApp}
+              />
+            </div>
+          </div>
+          
+          <div>
+            <DailySummary date={today} refreshTrigger={refreshTrigger} />
+          </div>
+        </div>
 
-      <div className="row">
-        <a href="https://vite.dev" target="_blank">
-          <img src="/vite.svg" className="logo vite" alt="Vite logo" />
-        </a>
-        <a href="https://tauri.app" target="_blank">
-          <img src="/tauri.svg" className="logo tauri" alt="Tauri logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
-      </div>
-      <p>Click on the Tauri, Vite, and React logos to learn more.</p>
-
-      <form
-        className="row"
-        onSubmit={(e) => {
-          e.preventDefault();
-          greet();
-        }}
-      >
-        <input
-          id="greet-input"
-          onChange={(e) => setName(e.currentTarget.value)}
-          placeholder="Enter a name..."
+        <ProjectsCustomers
+          refreshTrigger={refreshTrigger}
+          onDataChange={handleRefresh}
         />
-        <button type="submit">Greet</button>
-      </form>
-      <p>{greetMsg}</p>
-    </main>
+      </main>
+    </div>
   );
 }
 
